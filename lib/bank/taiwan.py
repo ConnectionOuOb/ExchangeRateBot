@@ -9,7 +9,7 @@ class TaiwanBank(BankInfo):
     def __init__(
         self,
         code: str = "004",
-        name: str = "台灣銀行",
+        name: str = "Bank of Taiwan",
         url: str = "https://rate.bot.com.tw/xrt?Lang=zh-TW",
     ) -> None:
         super().__init__(code, name, url)

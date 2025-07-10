@@ -47,15 +47,15 @@ class FileHandler:
                 )
 
                 for bank in banks:
-                    if bank.currencies:
+                    if hasattr(bank, "currencies") and bank.currencies:
                         for currency in sorted(bank.currencies, key=lambda x: x.name):
                             writer.writerow(
                                 [
                                     bank.name,
                                     bank.code,
                                     currency.name,
-                                    currency.buy,
-                                    currency.sell,
+                                    currency.buy_rate,
+                                    currency.sell_rate,
                                     bank.url,
                                 ]
                             )
@@ -70,10 +70,10 @@ class FileHandler:
                 writer.writerow(["Total_Banks", statistics["total_banks"]])
                 writer.writerow(["Successful_Banks", statistics["successful_banks"]])
                 writer.writerow(["Total_Rates", statistics["total_rates"]])
-                writer.writerow(["Currency_Types", len(statistics["currencies"])])
+                writer.writerow(["Currency_Types", statistics["currency_count"]])
 
-                if statistics["currencies"]:
-                    currencies_list = sorted(list(statistics["currencies"]))
+                if statistics["available_currencies"]:
+                    currencies_list = sorted(statistics["available_currencies"])
                     writer.writerow(["Currencies", ", ".join(currencies_list)])
 
                 if statistics["errors"]:
@@ -82,12 +82,12 @@ class FileHandler:
                     for error in statistics["errors"]:
                         writer.writerow(["ERROR", error])
 
-            self.logger.info(f"結果已保存到檔案: {filename}")
+            self.logger.info(f"Results saved to file: {filename}")
             if not self.args.quiet:
-                print(f"\n結果已保存到檔案: {filename}")
+                print(f"\nResults saved to file: {filename}")
 
         except Exception as e:
-            error_msg = f"保存檔案失敗: {e}"
+            error_msg = f"Failed to save file: {e}"
             self.logger.error(error_msg)
             if not self.args.quiet:
                 print(error_msg)

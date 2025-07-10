@@ -30,11 +30,11 @@ class ExchangeRateBot:
         self.file_handler = FileHandler(args)
 
         self.bank_configs = {
-            "taiwan": (TaiwanBank, "台灣銀行", "004"),
-            "sinopac": (SinopacBank, "永豐銀行", "807"),
-            "cathay": (CathayBank, "國泰世華", "827"),
-            "post": (PostBank, "中華郵政", "700"),
-            "ctbc": (CtbcBank, "中國信託", "822"),
+            "taiwan": (TaiwanBank, "Bank of Taiwan", "004"),
+            "sinopac": (SinopacBank, "SinoPac Bank", "807"),
+            "cathay": (CathayBank, "Cathay United Bank", "827"),
+            "post": (PostBank, "Chunghwa Post", "700"),
+            "ctbc": (CtbcBank, "CTBC Bank", "822"),
         }
 
     def _get_selected_banks(self) -> List[tuple]:
@@ -44,20 +44,20 @@ class ExchangeRateBot:
                 if bank_key in self.bank_configs:
                     selected_banks.append(self.bank_configs[bank_key])
                 else:
-                    self.logger.warning(f"未知的銀行代碼: {bank_key}")
+                    self.logger.warning(f"Unknown bank code: {bank_key}")
             return selected_banks
         else:
             return list(self.bank_configs.values())
 
     def initialize_banks(self):
-        self.logger.info("正在初始化銀行匯率查詢系統...")
+        self.logger.info("Initializing exchange rate query system...")
 
         selected_bank_configs = self._get_selected_banks()
         self.statistics_manager.initialize_banks_count(len(selected_bank_configs))
 
         for bank_class, bank_name, bank_code in selected_bank_configs:
             try:
-                self.logger.info(f"正在初始化{bank_name}...")
+                self.logger.info(f"Initializing {bank_name}...")
                 bank = bank_class()
 
                 self.banks.append(bank)
@@ -66,13 +66,15 @@ class ExchangeRateBot:
 
                 if bank.currencies:
                     self.logger.info(
-                        f"{bank_name}初始化成功，取得 {len(bank.currencies)} 種貨幣"
+                        f"{bank_name} initialized successfully, retrieved {len(bank.currencies)} currencies"
                     )
                 else:
-                    self.logger.warning(f"{bank_name}無法取得匯率資料")
+                    self.logger.warning(
+                        f"{bank_name} unable to retrieve exchange rate data"
+                    )
 
             except Exception as e:
-                error_msg = f"{bank_name}初始化失敗: {str(e)}"
+                error_msg = f"{bank_name} initialization failed: {str(e)}"
                 self.statistics_manager.add_error(error_msg)
                 self.logger.error(error_msg)
 
@@ -107,13 +109,13 @@ class ExchangeRateBot:
             if self.args.output or self.args.save:
                 self.file_handler.save_results_to_file(self.banks, statistics)
 
-            self.logger.info("程式執行完成")
+            self.logger.info("Program execution completed")
 
         except KeyboardInterrupt:
-            self.logger.info("程式被使用者中斷")
+            self.logger.info("Program interrupted by user")
             if not self.args.quiet:
-                print("\n程式被使用者中斷")
+                print("\nProgram interrupted by user")
         except Exception as e:
-            self.logger.error(f"程式執行錯誤: {e}")
+            self.logger.error(f"Program execution error: {e}")
             if not self.args.quiet:
-                print(f"程式執行錯誤: {e}")
+                print(f"Program execution error: {e}")
