@@ -1,0 +1,18 @@
+## Python
+# Cache
+**/__pycache__/
+**/tmp/
+# IPython
+ipynb/
+# Catboost
+catboost_info/
+# Test
+test*.py
+
+## Data
+/data/
+/models/
+# Log
+*.log
+# Connection
+connection.py
