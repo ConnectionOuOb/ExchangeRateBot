@@ -1,18 +1,10 @@
-## Python
-# Cache
 **/__pycache__/
-**/tmp/
-# IPython
-ipynb/
-# Catboost
-catboost_info/
-# Test
-test*.py
-
-## Data
-/data/
-/models/
-# Log
+**/*.py[cod]
+**/.pytest_cache/
+.venv/
+venv/
 *.log
-# Connection
-connection.py
+exchange_rates_*.csv
+/data/
+.coverage
+htmlcov/

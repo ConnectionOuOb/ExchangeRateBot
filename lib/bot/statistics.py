@@ -1,5 +1,4 @@
 class StatisticsManager:
-
     def __init__(self):
         self.statistics = {
             "total_banks": 0,
@@ -36,21 +35,29 @@ class StatisticsManager:
     def filter_currencies(self, target_currencies):
         filtered_data = []
         for bank_name, bank_code, currencies in self.all_currencies_data:
-            filtered_currencies = [c for c in currencies if c.name in target_currencies]
+            filtered_currencies = [
+                currency for currency in currencies if currency.name in target_currencies
+            ]
             if filtered_currencies:
                 filtered_data.append((bank_name, bank_code, filtered_currencies))
 
         self.all_currencies_data = filtered_data
         self.statistics["available_currencies"] = [
-            c for c in self.statistics["available_currencies"] if c in target_currencies
+            code
+            for code in self.statistics["available_currencies"]
+            if code in target_currencies
         ]
+        self.statistics["successful_banks"] = len(filtered_data)
 
     def update_total_rates(self, banks):
         total_rates = 0
+        successful = 0
         for bank in banks:
             if hasattr(bank, "currencies") and bank.currencies:
                 total_rates += len(bank.currencies)
+                successful += 1
         self.statistics["total_rates"] = total_rates
+        self.statistics["successful_banks"] = successful
         self.statistics["currency_count"] = len(self.statistics["available_currencies"])
 
     def get_statistics(self):
