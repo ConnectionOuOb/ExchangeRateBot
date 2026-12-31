@@ -5,7 +5,7 @@ from .display import DisplayManager
 from .statistics import StatisticsManager
 from .file_handler import FileHandler
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __author__ = "Connection Lee"
 
 __all__ = [

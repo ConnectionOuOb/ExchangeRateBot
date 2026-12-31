@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
+"""ExchangeRateBot entry point."""
 
 import sys
-import os
+from pathlib import Path
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "lib"))
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from lib.bot import ExchangeRateBot, create_parser
 
 
-def main():
+def main() -> int:
     parser = create_parser()
     args = parser.parse_args()
-
     bot = ExchangeRateBot(args)
-    bot.run()
+    return bot.run()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
