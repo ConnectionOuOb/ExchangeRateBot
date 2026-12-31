@@ -342,7 +342,7 @@ class DisplayManager:
                 )
 
         for currency_name, banks_data in currency_groups.items():
-            if len(banks_data) <= 1:
+            if len(banks_data) <= 1 and not getattr(self.args, "show_single", False):
                 continue
 
             print(f"\n{currency_name} Exchange Rate Comparison:")

@@ -1,4 +1,15 @@
 import argparse
+import re
+
+
+CURRENCY_RE = re.compile(r"^[A-Za-z]{3}$")
+
+
+def _currency_code(value: str) -> str:
+    code = value.strip().upper()
+    if not CURRENCY_RE.match(code):
+        raise argparse.ArgumentTypeError(f"Invalid currency code: {value}")
+    return code
 
 
 def create_parser():
@@ -8,11 +19,11 @@ def create_parser():
         epilog="""
 Example usage:
   %(prog)s                                    # Query all banks for all currencies
-  %(prog)s --banks taiwan sinopac            # Query only Bank of Taiwan and SinoPac Bank
+  %(prog)s --banks taiwan sinopac            # Query Bank of Taiwan and SinoPac
   %(prog)s --currencies USD EUR JPY          # Query only USD, EUR, JPY
-  %(prog)s --output rates.txt               # Save results to specified file
-  %(prog)s --quiet --save                   # Quiet mode and auto save
-  %(prog)s --verbose --log-level DEBUG     # Verbose output and debug mode
+  %(prog)s --output rates.csv                # Save results to a CSV file
+  %(prog)s --quiet --save                    # Quiet mode and auto save
+  %(prog)s --verbose --log-level DEBUG       # Verbose debug logging
         """,
     )
 
@@ -28,6 +39,7 @@ Example usage:
         "--currencies",
         "-c",
         nargs="+",
+        type=_currency_code,
         help="Select currency codes to query (e.g.: USD EUR JPY)",
     )
 
@@ -43,26 +55,27 @@ Example usage:
     parser.add_argument(
         "--quiet", "-q", action="store_true", help="Quiet mode (no screen output)"
     )
-
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Verbose output mode"
     )
-
     parser.add_argument(
         "--show-single",
         action="store_true",
-        help="Show currencies provided by single bank only",
+        help="Show currencies provided by a single bank in the comparison view",
     )
-
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=15.0,
+        help="HTTP timeout in seconds (default: 15)",
+    )
     parser.add_argument(
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         default="INFO",
         help="Set log level (default: INFO)",
     )
-
     parser.add_argument("--log-file", help="Specify log file")
-
     parser.add_argument(
         "--no-color", action="store_true", help="Disable colored output"
     )

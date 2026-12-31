@@ -1,11 +1,12 @@
-import logging
 import csv
+import logging
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 
 class FileHandler:
-
     def __init__(self, args):
         self.args = args
         self.logger = logging.getLogger(__name__)
@@ -18,10 +19,13 @@ class FileHandler:
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 filename = f"exchange_rates_{timestamp}.csv"
 
-        try:
-            with open(filename, "w", encoding="utf-8", newline="") as f:
-                writer = csv.writer(f)
+        path = Path(filename)
+        if path.parent and str(path.parent) not in {"", "."}:
+            path.parent.mkdir(parents=True, exist_ok=True)
 
+        try:
+            with open(path, "w", encoding="utf-8", newline="") as handle:
+                writer = csv.writer(handle)
                 writer.writerow(
                     ["Query_Time", datetime.now().strftime("%Y-%m-%d %H:%M:%S")]
                 )
@@ -34,7 +38,6 @@ class FileHandler:
                     )
 
                 writer.writerow([])
-
                 writer.writerow(
                     [
                         "Bank",
@@ -47,8 +50,8 @@ class FileHandler:
                 )
 
                 for bank in banks:
-                    if hasattr(bank, "currencies") and bank.currencies:
-                        for currency in sorted(bank.currencies, key=lambda x: x.name):
+                    if getattr(bank, "currencies", None):
+                        for currency in sorted(bank.currencies, key=lambda item: item.name):
                             writer.writerow(
                                 [
                                     bank.name,
@@ -65,7 +68,6 @@ class FileHandler:
                         )
 
                 writer.writerow([])
-
                 writer.writerow(["Statistic", "Value"])
                 writer.writerow(["Total_Banks", statistics["total_banks"]])
                 writer.writerow(["Successful_Banks", statistics["successful_banks"]])
@@ -82,12 +84,14 @@ class FileHandler:
                     for error in statistics["errors"]:
                         writer.writerow(["ERROR", error])
 
-            self.logger.info(f"Results saved to file: {filename}")
+            self.logger.info("Results saved to file: %s", path)
             if not self.args.quiet:
-                print(f"\nResults saved to file: {filename}")
+                print(f"\nResults saved to file: {path}")
+            return True
 
-        except Exception as e:
-            error_msg = f"Failed to save file: {e}"
+        except OSError as exc:
+            error_msg = f"Failed to save file: {exc}"
             self.logger.error(error_msg)
             if not self.args.quiet:
                 print(error_msg)
+            return False

@@ -91,6 +91,9 @@ class ExchangeRateLogger:
             log_filename = f"exchange_rate_log_{timestamp}.log"
             self._setup_file_handler(log_level, log_filename)
 
+        if not self.logger.handlers:
+            self.logger.addHandler(logging.NullHandler())
+
     def _setup_file_handler(self, log_level, filename: Optional[str] = None):
         log_file = filename or self.args.log_file
 
@@ -212,7 +215,16 @@ class ExchangeRateLogger:
 
 def setup_logging(args):
     enhanced_logger = ExchangeRateLogger("ExchangeRateBot", args)
-    return enhanced_logger.get_logger()
+    logger = enhanced_logger.get_logger()
+    package_logger = logging.getLogger("lib")
+    package_logger.handlers.clear()
+    package_logger.setLevel(logger.level)
+    package_logger.propagate = False
+    for handler in logger.handlers:
+        package_logger.addHandler(handler)
+    if not package_logger.handlers:
+        package_logger.addHandler(logging.NullHandler())
+    return logger
 
 
 def get_enhanced_logger(name: str, args):
