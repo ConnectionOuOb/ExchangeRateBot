@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 from typing import List, Optional
 
 from bs4 import BeautifulSoup
@@ -38,18 +39,19 @@ class CathayBank(BankInfo):
         currencies: List[Currency] = []
         seen = set()
 
-        for link in soup.find_all(attrs={"onclick": re.compile(r"getHistory\('[A-Z]{3}'\)")}):
+        onclick_re = re.compile(r"getHistory\('[A-Z]{3}'\)")
+        for link in soup.find_all(onclick=onclick_re):
             onclick = link.get("onclick") or ""
+            if not isinstance(onclick, str):
+                continue
             match = re.search(r"getHistory\('([A-Z]{3})'\)", onclick)
             if not match:
                 continue
             code = match.group(1)
-            card = link.find_parent(class_=re.compile(r"rateCard|currency")) or link.parent
-            table = None
-            if card:
-                table = card.find("table")
-            if table is None:
-                table = link.find_next("table")
+            card = link.find_parent(class_="cubre-o-rateCard")
+            if card is None:
+                card = link.find_parent(class_=re.compile(r"(?:^|\s)(?:cubre-o-)?rateCard(?:\s|$)"))
+            table = card.find("table") if card else None
             parsed = CathayBank._parse_spot_table(table) if table else None
             if not parsed or code in seen:
                 continue
@@ -62,13 +64,13 @@ class CathayBank(BankInfo):
         return currencies
 
     @staticmethod
-    def _parse_spot_table(table) -> Optional[tuple]:
+    def _parse_spot_table(table) -> Optional[tuple[Decimal, Decimal]]:
         for row in table.find_all("tr"):
             text = row.get_text(" ", strip=True)
             if "即期匯率" not in text:
                 continue
             cells = [parse_rate(cell.get_text(strip=True)) for cell in row.find_all("td")]
-            numbers = [value for value in cells if value]
+            numbers = [value for value in cells if value is not None]
             if len(numbers) >= 2:
                 return numbers[0], numbers[1]
         return None

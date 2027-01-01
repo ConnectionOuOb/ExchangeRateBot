@@ -35,4 +35,7 @@ class CtbcBank(BankInfo):
             )
             return
 
-        self.logger.warning("%s unable to retrieve exchange rate data", self.name)
+        self.logger.warning(
+            "%s returned a page without a machine-readable public rate table",
+            self.name,
+        )

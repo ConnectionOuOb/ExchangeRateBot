@@ -1,11 +1,11 @@
 from .bot import ExchangeRateBot
+from .display import DisplayManager
+from .file_handler import FileHandler
 from .logger import setup_logging
 from .parser import create_parser
-from .display import DisplayManager
 from .statistics import StatisticsManager
-from .file_handler import FileHandler
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 __author__ = "Connection Lee"
 
 __all__ = [

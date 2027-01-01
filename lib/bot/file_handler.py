@@ -1,9 +1,10 @@
 import csv
 import logging
-import os
-from datetime import datetime
 from pathlib import Path
 from typing import Optional
+
+from lib.clock import format_taipei, stamp_taipei
+from lib.object import csv_safe, format_rate
 
 
 class FileHandler:
@@ -16,8 +17,7 @@ class FileHandler:
             if self.args.output:
                 filename = self.args.output
             else:
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                filename = f"exchange_rates_{timestamp}.csv"
+                filename = f"exchange_rates_{stamp_taipei()}.csv"
 
         path = Path(filename)
         if path.parent and str(path.parent) not in {"", "."}:
@@ -26,15 +26,15 @@ class FileHandler:
         try:
             with open(path, "w", encoding="utf-8", newline="") as handle:
                 writer = csv.writer(handle)
-                writer.writerow(
-                    ["Query_Time", datetime.now().strftime("%Y-%m-%d %H:%M:%S")]
-                )
+                writer.writerow(["Query_Time", format_taipei()])
 
                 if self.args.banks:
-                    writer.writerow(["Query_Banks", ", ".join(self.args.banks)])
+                    writer.writerow(
+                        ["Query_Banks", csv_safe(", ".join(self.args.banks))]
+                    )
                 if self.args.currencies:
                     writer.writerow(
-                        ["Query_Currencies", ", ".join(self.args.currencies)]
+                        ["Query_Currencies", csv_safe(", ".join(self.args.currencies))]
                     )
 
                 writer.writerow([])
@@ -54,17 +54,24 @@ class FileHandler:
                         for currency in sorted(bank.currencies, key=lambda item: item.name):
                             writer.writerow(
                                 [
-                                    bank.name,
-                                    bank.code,
-                                    currency.name,
-                                    currency.buy_rate,
-                                    currency.sell_rate,
-                                    bank.url,
+                                    csv_safe(bank.name),
+                                    csv_safe(bank.code),
+                                    csv_safe(currency.name),
+                                    format_rate(currency.buy_rate),
+                                    format_rate(currency.sell_rate),
+                                    csv_safe(bank.url),
                                 ]
                             )
                     else:
                         writer.writerow(
-                            [bank.name, bank.code, "N/A", "N/A", "N/A", bank.url]
+                            [
+                                csv_safe(bank.name),
+                                csv_safe(bank.code),
+                                "N/A",
+                                "N/A",
+                                "N/A",
+                                csv_safe(bank.url),
+                            ]
                         )
 
                 writer.writerow([])
@@ -76,13 +83,13 @@ class FileHandler:
 
                 if statistics["available_currencies"]:
                     currencies_list = sorted(statistics["available_currencies"])
-                    writer.writerow(["Currencies", ", ".join(currencies_list)])
+                    writer.writerow(["Currencies", csv_safe(", ".join(currencies_list))])
 
                 if statistics["errors"]:
                     writer.writerow([])
                     writer.writerow(["Error_Type", "Error_Message"])
                     for error in statistics["errors"]:
-                        writer.writerow(["ERROR", error])
+                        writer.writerow(["ERROR", csv_safe(error)])
 
             self.logger.info("Results saved to file: %s", path)
             if not self.args.quiet:
