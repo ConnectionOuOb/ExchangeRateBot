@@ -1,15 +1,16 @@
 from typing import List
 
-from lib.bank.taiwan import TaiwanBank
-from lib.bank.sinopac import SinopacBank
 from lib.bank.cathay import CathayBank
-from lib.bank.post import PostBank
 from lib.bank.ctbc import CtbcBank
+from lib.bank.post import PostBank
+from lib.bank.sinopac import SinopacBank
+from lib.bank.taiwan import TaiwanBank
+from lib.object import validate_timeout
 
-from .logger import setup_logging
 from .display import DisplayManager
-from .statistics import StatisticsManager
 from .file_handler import FileHandler
+from .logger import setup_logging
+from .statistics import StatisticsManager
 
 
 class ExchangeRateBot:
@@ -22,7 +23,7 @@ class ExchangeRateBot:
         self.statistics_manager = StatisticsManager()
         self.display_manager = DisplayManager(args)
         self.file_handler = FileHandler(args)
-        self.timeout = getattr(args, "timeout", 15.0)
+        self.timeout = validate_timeout(getattr(args, "timeout", 15.0))
 
         self.bank_configs = {
             "taiwan": (TaiwanBank, "Bank of Taiwan", "004"),
@@ -86,9 +87,6 @@ class ExchangeRateBot:
 
     def run(self) -> int:
         try:
-            if self.timeout <= 0:
-                raise ValueError("Timeout must be greater than 0")
-
             self.initialize_banks()
 
             if self.args.currencies:
@@ -124,3 +122,8 @@ class ExchangeRateBot:
             if not self.args.quiet:
                 print(f"Program execution error: {exc}")
             return 1
+        finally:
+            for bank in self.banks:
+                close = getattr(bank, "close", None)
+                if callable(close):
+                    close()

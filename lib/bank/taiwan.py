@@ -1,12 +1,12 @@
 import csv
 import io
 import re
+from decimal import Decimal
 from typing import List, Optional
 
 import bs4
 
 from lib.object import BankInfo, Currency, parse_rate
-
 
 CSV_URL = "https://rate.bot.com.tw/xrt/flcsv/0/day"
 HTML_URL = "https://rate.bot.com.tw/xrt?Lang=zh-TW"
@@ -61,13 +61,15 @@ class TaiwanBank(BankInfo):
             if len(row) < 14:
                 continue
             code = row[0].strip().upper()
+            if len(code) != 3 or not code.isalpha():
+                continue
             spot_buy = parse_rate(row[3])
             cash_buy = parse_rate(row[2])
             spot_sell = parse_rate(row[13])
             cash_sell = parse_rate(row[12])
             buy = spot_buy or cash_buy
             sell = spot_sell or cash_sell
-            if not buy or not sell:
+            if buy is None or sell is None:
                 continue
             try:
                 currencies.append(Currency(code, buy, sell))
@@ -101,7 +103,7 @@ class TaiwanBank(BankInfo):
             sell_rate = TaiwanBank._cell_rate(row, "本行即期賣出") or TaiwanBank._cell_rate(
                 row, "本行現金賣出"
             )
-            if not buy_rate or not sell_rate:
+            if buy_rate is None or sell_rate is None:
                 continue
             try:
                 currencies.append(Currency(currency_code, buy_rate, sell_rate))
@@ -110,7 +112,7 @@ class TaiwanBank(BankInfo):
         return currencies
 
     @staticmethod
-    def _cell_rate(row, label: str) -> Optional[float]:
+    def _cell_rate(row, label: str) -> Optional[Decimal]:
         cell = row.find("td", {"data-table": label})
         if not cell:
             return None

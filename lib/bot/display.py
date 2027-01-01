@@ -1,9 +1,10 @@
-import csv
-import io
-import sys
-from typing import List, Dict, Any, Optional
-from datetime import datetime
 import re
+import sys
+from decimal import Decimal
+from typing import List, Optional
+
+from lib.clock import format_taipei
+from lib.object import format_rate
 
 
 class Colors:
@@ -125,10 +126,10 @@ class ProgressBar:
 
     def format(self, current: int, label: str = "") -> str:
         if self.total == 0:
-            percentage = 100
+            percentage = 100.0
             filled_width = self.width
         else:
-            percentage = min(100, (current / self.total) * 100)
+            percentage = min(100.0, (current / self.total) * 100)
             filled_width = int((current / self.total) * self.width)
 
         empty_width = self.width - filled_width
@@ -173,8 +174,8 @@ class StatisticsFormatter:
         is_best_buy: bool = False,
         is_best_sell: bool = False,
     ) -> tuple:
-        buy_str = f"{buy_rate:.4f}"
-        sell_str = f"{sell_rate:.4f}"
+        buy_str = format_rate(buy_rate)
+        sell_str = format_rate(sell_rate)
 
         if self.use_colors:
             if is_best_buy:
@@ -228,7 +229,7 @@ class DisplayManager:
             return
 
         self.print_header("🏦 Bank Exchange Rate Query Results")
-        print(f"Query Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"Query Time: {format_taipei()}")
 
         headers = [
             "Bank",
@@ -246,9 +247,9 @@ class DisplayManager:
                 for currency in bank.currencies:
                     spread = currency.sell_rate - currency.buy_rate
                     spread_percent = (
-                        (spread / currency.buy_rate * 100)
+                        (spread / currency.buy_rate * Decimal("100"))
                         if currency.buy_rate > 0
-                        else 0
+                        else Decimal("0")
                     )
 
                     rows.append(
@@ -256,9 +257,9 @@ class DisplayManager:
                             bank.name,
                             bank.code,
                             currency.name,
-                            f"{currency.buy_rate:.4f}",
-                            f"{currency.sell_rate:.4f}",
-                            f"{spread:.4f}",
+                            format_rate(currency.buy_rate),
+                            format_rate(currency.sell_rate),
+                            format_rate(spread) if spread != 0 else "0.0000",
                             f"{spread_percent:.2f}%",
                         ]
                     )
@@ -359,7 +360,9 @@ class DisplayManager:
                 buy_rate = bank_data["buy_rate"]
                 sell_rate = bank_data["sell_rate"]
                 spread = sell_rate - buy_rate
-                spread_percent = (spread / buy_rate * 100) if buy_rate > 0 else 0
+                spread_percent = (
+                    (spread / buy_rate * Decimal("100")) if buy_rate > 0 else Decimal("0")
+                )
 
                 is_best_buy = bank_data == best_buy
                 is_best_sell = bank_data == best_sell
@@ -368,7 +371,7 @@ class DisplayManager:
                     buy_rate, sell_rate, is_best_buy, is_best_sell
                 )
 
-                spread_str = f"{spread:.4f}"
+                spread_str = format_rate(spread) if spread != 0 else "0.0000"
                 spread_percent_str = f"{spread_percent:.2f}%"
 
                 if self.use_colors and (is_best_buy or is_best_sell):
@@ -403,15 +406,15 @@ class DisplayManager:
 
             if buy_diff > 0 or sell_diff > 0:
                 print(
-                    f"Best Buy Rate: {best_buy['bank_name']} ({best_buy['buy_rate']:.4f})"
+                    f"Best Buy Rate: {best_buy['bank_name']} ({format_rate(best_buy['buy_rate'])})"
                 )
                 print(
-                    f"Best Sell Rate: {best_sell['bank_name']} ({best_sell['sell_rate']:.4f})"
+                    f"Best Sell Rate: {best_sell['bank_name']} ({format_rate(best_sell['sell_rate'])})"
                 )
                 if buy_diff > 0:
-                    print(f"Buy Rate Difference: {buy_diff:.4f}")
+                    print(f"Buy Rate Difference: {format_rate(buy_diff)}")
                 if sell_diff > 0:
-                    print(f"Sell Rate Difference: {sell_diff:.4f}")
+                    print(f"Sell Rate Difference: {format_rate(sell_diff)}")
 
     def display_bank_performance(self, banks):
         if self.quiet:
@@ -450,7 +453,7 @@ class DisplayManager:
                     bank.code,
                     str(currency_count),
                     status,
-                    f"{avg_spread:.4f}" if avg_spread > 0 else "N/A",
+                    format_rate(avg_spread) if avg_spread != 0 else "N/A",
                 ]
             )
 

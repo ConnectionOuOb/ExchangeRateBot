@@ -1,6 +1,7 @@
 import argparse
 import re
 
+from lib.object import MAX_TIMEOUT, validate_timeout
 
 CURRENCY_RE = re.compile(r"^[A-Za-z]{3}$")
 
@@ -10,6 +11,13 @@ def _currency_code(value: str) -> str:
     if not CURRENCY_RE.match(code):
         raise argparse.ArgumentTypeError(f"Invalid currency code: {value}")
     return code
+
+
+def _timeout_seconds(value: str) -> float:
+    try:
+        return validate_timeout(float(value))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def create_parser():
@@ -65,9 +73,9 @@ Example usage:
     )
     parser.add_argument(
         "--timeout",
-        type=float,
+        type=_timeout_seconds,
         default=15.0,
-        help="HTTP timeout in seconds (default: 15)",
+        help=f"HTTP timeout in seconds (default: 15, max: {MAX_TIMEOUT:g})",
     )
     parser.add_argument(
         "--log-level",

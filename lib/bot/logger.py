@@ -1,10 +1,12 @@
 import logging
 import logging.handlers
-import sys
 import os
+import sys
 import traceback
-from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
+
+from lib.clock import format_taipei, now_taipei
+from lib.object import format_rate
 
 
 class CustomFormatter(logging.Formatter):
@@ -28,6 +30,9 @@ class CustomFormatter(logging.Formatter):
             fmt = "%(asctime)s | %(levelname)s: %(message)s"
 
         super().__init__(fmt, datefmt="%Y-%m-%d %H:%M:%S")
+
+    def formatTime(self, record, datefmt=None):
+        return format_taipei()
 
     def format(self, record):
         original_format = self._style._fmt
@@ -59,12 +64,12 @@ class ExchangeRateLogger:
         self.args = args
         self.setup_logger()
 
-        self.stats = {
+        self.stats: dict[str, Any] = {
             "total_requests": 0,
             "successful_requests": 0,
             "failed_requests": 0,
             "retry_count": 0,
-            "start_time": datetime.now(),
+            "start_time": now_taipei(),
             "errors": [],
         }
 
@@ -85,11 +90,6 @@ class ExchangeRateLogger:
 
         if self.args.log_file:
             self._setup_file_handler(log_level)
-
-        if self.args.save and not self.args.log_file:
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            log_filename = f"exchange_rate_log_{timestamp}.log"
-            self._setup_file_handler(log_level, log_filename)
 
         if not self.logger.handlers:
             self.logger.addHandler(logging.NullHandler())
@@ -138,7 +138,7 @@ class ExchangeRateLogger:
             "error": str(error),
             "type": type(error).__name__,
             "retry_count": retry_count,
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": now_taipei().isoformat(),
         }
         self.stats["errors"].append(error_info)
 
@@ -173,7 +173,7 @@ class ExchangeRateLogger:
         self, bank_name: str, currency: str, buy_rate: float, sell_rate: float
     ):
         self.logger.debug(
-            f"  Found currency {bank_name} - {currency}: Buy {buy_rate:.4f}, Sell {sell_rate:.4f}"
+            f"  Found currency {bank_name} - {currency}: Buy {format_rate(buy_rate)}, Sell {format_rate(sell_rate)}"
         )
 
     def log_parsing_method(self, bank_name: str, method_name: str, success: bool):
@@ -184,14 +184,14 @@ class ExchangeRateLogger:
         self.logger.warning(f"  {bank_name} retry {attempt}/{max_attempts}")
 
     def log_statistics(self):
-        duration = (datetime.now() - self.stats["start_time"]).total_seconds()
+        duration = (now_taipei() - self.stats["start_time"]).total_seconds()
         success_rate = (
             self.stats["successful_requests"] / self.stats["total_requests"] * 100
             if self.stats["total_requests"] > 0
             else 0
         )
 
-        self.logger.info(f"=== Execution Statistics ===")
+        self.logger.info("=== Execution Statistics ===")
         self.logger.info(f"Total execution time: {duration:.2f} seconds")
         self.logger.info(f"Total requests: {self.stats['total_requests']}")
         self.logger.info(f"Successful requests: {self.stats['successful_requests']}")
@@ -200,7 +200,7 @@ class ExchangeRateLogger:
         self.logger.info(f"Success rate: {success_rate:.1f}%")
 
         if self.stats["errors"]:
-            self.logger.info(f"Error details:")
+            self.logger.info("Error details:")
             for error in self.stats["errors"]:
                 self.logger.info(
                     f"  {error['type']}: {error['error']} (retries: {error['retry_count']})"
